@@ -1,0 +1,76 @@
+# Фразы врагов. [группа/ключ]: группа — bandit (обычные враги, по умолчанию), prison (тюремщики),
+# boss (боссы); ключ — surprise (заметил игрока), normal (болтовня, перезарядка), death (смерть).
+# Нет набора у группы — берётся bandit. После правки: scripts/make-voices-ai.sh, затем scripts/deploy.sh.
+# Эмоции в квадратных скобках озвучивает Chatterbox Turbo: [sigh] [gasp] [cough] [laugh] [chuckle] [groan].
+# Строка с #keep в конце не перегенерируется (если файл уже есть).
+# Свои записи можно класть в voices/<группа>/<ключ>/ (wav, mp3, ogg, aiff); генератор трогает только ai_*.
+
+[bandit/surprise]
+[chuckle] Well, well, look who showed up!
+Hey! Who the hell are you?
+[laugh] Boys, we got company!
+There he is! Get him!
+Oi! Over here, pal!
+[chuckle] Look at this guy, walking in like he owns the place!
+[laugh] Fresh meat, boys!
+Hey you! Yeah, you!
+Get over here, buddy!
+[chuckle] Oh, you picked the wrong road, pal.
+Light him up, boys!
+Grab him, he's got loot!
+Wrong neighborhood, friend!
+[chuckle] Somebody's lost, huh?
+
+[bandit/normal]
+Reloading, cover me, damn it!
+Hold on, hold on, reloading!
+[sigh] Where'd that rat go?
+[chuckle] Come on out, I won't bite!
+Hey... you hear that?
+Shh... quiet... something's moving.
+I swear I saw something.
+[sigh] Man, I'm starving.
+Who ate my sandwich?
+[sigh] This place gives me the creeps.
+[chuckle] Come out, come out, wherever you are!
+You're only making it worse, buddy!
+Check his pockets when he drops.
+[groan] Ugh, my feet are killing me.
+
+[bandit/death]
+# Остальные предсмертные — настоящие записи voicebosch_*.wav (VoiceBosch, CC-BY-SA 4.0), генератор их не трогает.
+Oh, crap... #keep
+
+[prison/surprise]
+Hey! Freeze!
+Get back in your cell!
+Face the wall! Now!
+[chuckle] Where you goin', huh?
+Escapee! Get him!
+Hands where I can see 'em!
+[laugh] Nobody leaves this place!
+
+[prison/normal]
+[chuckle] Lights out, rats.
+Reloading! Watch the corridor!
+Someone's out of their cell...
+Keep it quiet in there!
+[sigh] I hate night shifts.
+[sigh] Check the cells again.
+
+[boss/surprise]
+[chuckle] You came to the wrong house.
+[laugh] So you're the one making all that noise.
+Boys! Bring me his head!
+[chuckle] Big mistake, little man.
+This is my turf. Nobody walks here.
+[chuckle] You've got guts. Let's see 'em.
+[laugh] Ha! Finally, some fun!
+
+[boss/normal]
+You can't hide forever!
+Reloading. Don't you dare run.
+Come here! Face me!
+[chuckle] I'll find you. I always do.
+[laugh] Is that all you got?
+[laugh] Run, rabbit, run!

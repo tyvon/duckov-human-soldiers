@@ -1,0 +1,43 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# macOS
+.DS_Store
+
+# Unity (проект будет в unity/)
+unity/**/[Ll]ibrary/
+unity/**/[Tt]emp/
+unity/**/[Oo]bj/
+unity/**/[Ll]ogs/
+unity/**/[Uu]serSettings/
+unity/**/[Bb]uild/
+unity/**/*.csproj
+unity/**/*.sln
+
+# Сборка и выкладка
+dist/
+
+# Исходники Mixamo (лицензия Adobe: не публиковать сырые FBX)
+art/mixamo/
+
+# Копии Mixamo внутри Unity-проекта и извлечённые из FBX текстуры
+unity/Assets/Art/Mixamo/
+unity/Assets/Art/Mixamo.meta
+unity/Assets/Soldier/Textures/
+unity/Assets/Soldier/Textures.meta
+unity/Assets/Soldier/Characters/*/Textures/
+unity/Assets/Soldier/Characters/*/Textures.meta
+
+# Модели с Sketchfab (лицензии авторов, в репозиторий не кладём)
+art/sketchfab/
+
+# Нейросеть для озвучки (Chatterbox, окружение и модели)
+tools/tts/
+
+# Animator controllers contain Mixamo clips: SoldierSetup.cs builds them again
+unity/Assets/Soldier/SoldierController.controller*
+unity/Assets/Soldier/**/*.overrideController*

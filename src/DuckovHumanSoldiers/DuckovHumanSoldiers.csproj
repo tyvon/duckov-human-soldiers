@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DuckovHumanSoldiers</AssemblyName>
+    <RootNamespace>DuckovHumanSoldiers</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Mac App Store версия игры. Переопределить: dotnet build -p:DuckovManaged=... -->
+    <DuckovManaged Condition="'$(DuckovManaged)' == ''">/Applications/Duckov.app/Contents/Resources/Data/Managed</DuckovManaged>
+  </PropertyGroup>
+
+  <!-- Без отладочных данных: иначе в DLL попадает путь к папке на компьютере автора -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(DuckovManaged)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/TeamSoda.*.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/ItemStatsSystem.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/SodaLocalization.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/UnityEngine.AssetBundleModule.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/Eflatun.SceneReference.dll" Private="false" />
+    <Reference Include="$(DuckovManaged)/FMODUnity.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="info.ini" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="config.ini" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
