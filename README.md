@@ -89,9 +89,7 @@ Enemies fall with a death animation, and the body stays on the ground. You loot 
 
 ### Steam (recommended)
 
-Open the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3863053835), then:
-
-1. Open it and press **Subscribe**.
+1. Open the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3863053835) and press **Subscribe**.
 2. Start the game and open **Mods** in the main menu.
 3. Turn on **Duckov Human Soldiers** and load your save.
 
