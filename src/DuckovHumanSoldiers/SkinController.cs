@@ -327,6 +327,7 @@ namespace DuckovHumanSoldiers
                 // применяется поверх неё здесь, после анимации.
                 // Пистолет держится одной рукой с поддержкой, поза рук своя: доворот корпуса
                 // по линии «правая кисть → левая» (под автомат) ему не нужен
+                TickRunPose();
                 if (!noGun) StandUprightWhenWalking();
                 HoldArmsWhenWalking();
                 if (cfg.WeaponTwoHand && !noGun && !holdingPistol && !holdingBow) TwistUpperBody();
@@ -959,7 +960,7 @@ namespace DuckovHumanSoldiers
             // На шаге доворот как стоя: руки клипа ходьбы давали другой угол, и корпус, наклонённый вбок,
             // от этого доворота клонился вперёд на 6–8°, а голова опускалась к оружию (видео Стана 23.12)
             if (mv != null && !mv.Moving) standTwist = smoothTwist;
-            if (spineHold > 0.001f) target = Mathf.LerpAngle(target, standTwist, spineHold);
+            if (spineHold > 0.001f) target = Mathf.LerpAngle(target, standTwist, spineHold * (1f - spineRunBlend));
             // Сильное сглаживание: покачивание рук при ходьбе не должно передаваться торсу
             smoothTwist = Mathf.LerpAngle(smoothTwist, target, 1f - Mathf.Exp(-5f * Time.deltaTime));
             spine.rotation = Quaternion.AngleAxis(smoothTwist, Vector3.up) * spine.rotation;
@@ -2366,16 +2367,17 @@ namespace DuckovHumanSoldiers
 
         // Клипы ходьбы с винтовкой наклоняют корпус вперёд, как при прицеливании. Стан хочет идти в той же
         // позе, что стоя: запоминаем поворот позвоночника и головы (в осях модели) стоя и на ходьбе ставим
-        // его же. На бегу без стрельбы — наклон из клипа, как было (18.12)
+        // его же. На бегу без стрельбы — средний наклон из клипа бега (18.12, 25.12)
         private static readonly HumanBodyBones[] spineChain = { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest, HumanBodyBones.Neck, HumanBodyBones.Head };
         // Стойка у всех автоматов одна, у пистолета своя. Раньше она забывалась при каждой смене оружия,
         // и до первой остановки корпус с руками качало клипом ходьбы
         private readonly Quaternion[] standSpineLong = new Quaternion[5], standSpinePistol = new Quaternion[5];
         private bool hasSpineLong, hasSpinePistol;
-        private float spineHold;
+        private float spineHold, spineRunBlend;
         private void StandUprightWhenWalking()
         {
-            if (Character == null || tweak.Pose == WeaponTweaks.PoseKind.Shoulder) { spineHold = 0f; return; }
+            if (Character == null) { spineHold = 0f; spineRunBlend = 0f; return; }
+            bool shoulder = tweak.Pose == WeaponTweaks.PoseKind.Shoulder; // РПГ: стоя и на шаге корпус из клипа, держим только бег
             var mvc = Character.movementControl;
             if (mvc == null) return;
             var mr = model.transform.rotation;
@@ -2383,8 +2385,8 @@ namespace DuckovHumanSoldiers
             bool moving = mvc.Moving;
             bool runPose = mvc.Running && !triggerHeld && !Character.IsInAdsInput;
             var standSpine = holdingPistol ? standSpinePistol : standSpineLong;
-            bool hasStandSpine = holdingPistol ? hasSpinePistol : hasSpineLong;
-            if (!moving)
+            bool hasStandSpine = !shoulder && (holdingPistol ? hasSpinePistol : hasSpineLong);
+            if (!moving && !shoulder)
             {
                 float k = hasStandSpine ? 1f - Mathf.Exp(-10f * Time.deltaTime) : 1f;
                 for (int i = 0; i < spineChain.Length; i++)
@@ -2396,20 +2398,28 @@ namespace DuckovHumanSoldiers
                 if (holdingPistol) hasSpinePistol = true; else hasSpineLong = true;
             }
             // Стоя с этим видом оружия ещё не были: корпус стоя у пистолета и автомата почти одинаков
-            if (!hasStandSpine && (holdingPistol ? hasSpineLong : hasSpinePistol)) { standSpine = holdingPistol ? standSpineLong : standSpinePistol; hasStandSpine = true; }
-            spineHold = Mathf.MoveTowards(spineHold, moving && !runPose && hasStandSpine ? 1f : 0f, Time.deltaTime * 5f);
-            if (spineHold <= 0.001f) return;
+            if (!shoulder && !hasStandSpine && (holdingPistol ? hasSpineLong : hasSpinePistol)) { standSpine = holdingPistol ? standSpineLong : standSpinePistol; hasStandSpine = true; }
+            // На бегу плечи крутились в такт шагам, оружие смотрит прямо, и локти от этого ходили на 15–20 см.
+            // Держим средний наклон корпуса из клипа бега
+            var run = LearnRunPose(runSpines, spineChain, false);
+            spineRunBlend = Mathf.MoveTowards(spineRunBlend, moving && runPose && run != null ? 1f : 0f, Time.deltaTime * 5f);
+            spineHold = Mathf.MoveTowards(spineHold, moving && (hasStandSpine || (runPose && run != null)) ? 1f : 0f, Time.deltaTime * 5f);
+            if (spineHold <= 0.001f || (!hasStandSpine && run == null)) return;
+            if (shoulder && !(runPose && moving)) spineRunBlend = 0f;
             for (int i = 0; i < spineChain.Length; i++)
             {
                 var b = anim.GetBoneTransform(spineChain[i]);
-                if (b != null) b.rotation = Quaternion.Slerp(b.rotation, mr * standSpine[i], spineHold);
+                if (b == null) continue;
+                Quaternion q = !hasStandSpine ? run.Rot[i] : run == null ? standSpine[i] : Quaternion.Slerp(standSpine[i], run.Rot[i], spineRunBlend);
+                b.rotation = Quaternion.Slerp(b.rotation, mr * q, spineHold);
             }
         }
 
         // На шаге плечи и локти качал клип ходьбы: кисти стоят на оружии (PlaceHandsOnGun), а локоть под ними
         // болтался, «как тряпочка» (Стан, 25.12: «зафиксируй руку, как при стоянии»). Запоминаем руки стоя
-        // (повороты костей относительно родителя, до поправок) и на ходьбе ставим их же. Бег без стрельбы,
-        // перезарядка и лук — как в клипе
+        // (повороты костей относительно родителя, до поправок) и на ходьбе ставим их же. Перезарядка и лук — как в клипе.
+        // На бегу посадка оружия своя, и её Стан одобрял, а качания рук быть не должно (25.12: АК-47 «дёргается
+        // именно на бегу»): там держим среднюю за несколько шагов позу рук самого клипа бега
         private static readonly HumanBodyBones[] armBones =
         {
             HumanBodyBones.RightShoulder, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
@@ -2420,12 +2430,63 @@ namespace DuckovHumanSoldiers
         // Общая по модели — для тех, кто взял первое оружие на ходу
         private static readonly System.Collections.Generic.Dictionary<string, ArmPose> armPoses = new System.Collections.Generic.Dictionary<string, ArmPose>();
         private ArmPose standArmsLong, standArmsPistol;
-        private float armHold, armStillFor;
+        private float armHold, armStillFor, armRunFor, armRunBlend;
+        private const float RunPoseDelay = 0.25f, RunPoseTime = 1.5f; // аниматор переходит к бегу; сколько усредняем
+        private sealed class RunPose
+        {
+            private readonly Vector4[] sum; public readonly Quaternion[] Rot; public float Time;
+            public RunPose(int n) { sum = new Vector4[n]; Rot = new Quaternion[n]; for (int i = 0; i < n; i++) Rot[i] = Quaternion.identity; }
+            public void Add(int i, Quaternion q, float dt)
+            {
+                var v = new Vector4(q.x, q.y, q.z, q.w);
+                if (Vector4.Dot(sum[i], v) < 0f) v = -v; // q и −q — один поворот
+                sum[i] += v * dt;
+                Vector4 m = sum[i].normalized;
+                Rot[i] = new Quaternion(m.x, m.y, m.z, m.w);
+            }
+        }
+        private static readonly System.Collections.Generic.Dictionary<string, RunPose> runArms = new System.Collections.Generic.Dictionary<string, RunPose>();
+        private static readonly System.Collections.Generic.Dictionary<string, RunPose> runSpines = new System.Collections.Generic.Dictionary<string, RunPose>();
+        private string PoseKey => PrefabName + (holdingPistol ? "/pistol" : "");
+
+        // Средняя поза за шаги бега: один раз за игру на модель и вид оружия. Пока не набралось RunPoseTime секунд,
+        // возвращает null (держим стойку): по неполному шагу средняя сама плывёт, и локоть полз на 7 см.
+        // Учим только на установившемся беге лицом вперёд. local — повороты относительно родителя, иначе в осях модели
+        private RunPose LearnRunPose(System.Collections.Generic.Dictionary<string, RunPose> store, HumanBodyBones[] bones, bool local)
+        {
+            string key = PoseKey;
+            store.TryGetValue(key, out var run);
+            if (run != null && run.Time >= RunPoseTime) return run;
+            if (armRunFor <= RunPoseDelay) return null;
+            Vector3 v = Character.Velocity; v.y = 0f;
+            Vector3 f = model.transform.forward; f.y = 0f;
+            if (Vector3.Angle(v, f) > 30f) return null;
+            if (run == null) store[key] = run = new RunPose(bones.Length);
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            run.Time += dt;
+            var inv = Quaternion.Inverse(model.transform.rotation);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                var b = anim.GetBoneTransform(bones[i]);
+                if (b != null) run.Add(i, local ? b.localRotation : inv * b.rotation, dt);
+            }
+            return run.Time >= RunPoseTime ? run : null;
+        }
+
+        // Сколько длится бег с огнестрелом без стрельбы и перезарядки (до корпуса и рук: им нужно одно и то же)
+        private void TickRunPose()
+        {
+            var mvc = Character != null ? Character.movementControl : null;
+            var gun = Character != null ? Character.GetGun() : null;
+            bool run = !noGun && !holdingBow && mvc != null && mvc.Moving && mvc.Running && !triggerHeld && !Character.IsInAdsInput
+                       && !(gun != null && gun.IsReloading()) && !InReloadState() && (holdingPistol ? pistolWeight >= 1f : pistolWeight <= 0f);
+            armRunFor = run ? armRunFor + Time.deltaTime : 0f;
+        }
 
         private void HoldArmsWhenWalking()
         {
             var mvc = Character != null ? Character.movementControl : null;
-            if (noGun || holdingBow || mvc == null || !anim.isHuman) { armHold = 0f; armStillFor = 0f; return; }
+            if (noGun || holdingBow || mvc == null || !anim.isHuman) { armHold = 0f; armStillFor = 0f; armRunBlend = 0f; return; }
             bool moving = mvc.Moving;
             bool runPose = mvc.Running && !triggerHeld && !Character.IsInAdsInput;
             var gun = Character.GetGun();
@@ -2434,7 +2495,7 @@ namespace DuckovHumanSoldiers
             bool settled = !reload && (holdingPistol ? pistolWeight >= 1f : pistolWeight <= 0f);
             armStillFor = !moving && settled ? armStillFor + Time.deltaTime : 0f;
             var pose = holdingPistol ? standArmsPistol : standArmsLong;
-            string key = PrefabName + (holdingPistol ? "/pistol" : "");
+            string key = PoseKey;
             // Сразу после остановки аниматор ещё смешивает шаг со стойкой: ждём, иначе запомнится рука на полпути
             if (armStillFor > 0.35f)
             {
@@ -2453,12 +2514,16 @@ namespace DuckovHumanSoldiers
                 }
             }
             if (pose == null) armPoses.TryGetValue(key, out pose);
-            armHold = Mathf.MoveTowards(armHold, moving && !runPose && !reload && pose != null ? 1f : 0f, Time.deltaTime * 5f);
-            if (armHold <= 0.001f || pose == null) return;
+            var run = LearnRunPose(runArms, armBones, true);
+            armRunBlend = Mathf.MoveTowards(armRunBlend, moving && runPose && run != null ? 1f : 0f, Time.deltaTime * 5f);
+            armHold = Mathf.MoveTowards(armHold, moving && !reload && (pose != null || (runPose && run != null)) ? 1f : 0f, Time.deltaTime * 5f);
+            if (armHold <= 0.001f || (pose == null && run == null)) return;
             for (int i = 0; i < armBones.Length; i++)
             {
                 var b = anim.GetBoneTransform(armBones[i]);
-                if (b != null) b.localRotation = Quaternion.Slerp(b.localRotation, pose.Rot[i], armHold);
+                if (b == null) continue;
+                Quaternion q = pose == null ? run.Rot[i] : run == null ? pose.Rot[i] : Quaternion.Slerp(pose.Rot[i], run.Rot[i], armRunBlend);
+                b.localRotation = Quaternion.Slerp(b.localRotation, q, armHold);
             }
         }
 
