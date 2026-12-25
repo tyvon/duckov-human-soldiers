@@ -3,7 +3,7 @@
 
 **A total human conversion for Escape from Duckov. Every duck becomes a person: you, your enemies, the bosses, the traders, even the soldier running across the loading screen.**
 
-Steam Workshop: coming soon · [Download](../../releases) · [Report a bug](../../issues)
+[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3863053835) · [Download](../../releases) · [Report a bug](../../issues)
 
 ![Duckov Human Soldiers](docs/images/banner.jpg)
 
@@ -89,7 +89,7 @@ Enemies fall with a death animation, and the body stays on the ground. You loot 
 
 ### Steam (recommended)
 
-The Workshop page is coming soon. When it is open:
+Open the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3863053835), then:
 
 1. Open it and press **Subscribe**.
 2. Start the game and open **Mods** in the main menu.
