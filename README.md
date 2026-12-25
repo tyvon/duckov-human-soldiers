@@ -24,7 +24,7 @@ It started as a single soldier skin for the player. Then one human among ducks l
 
 ## What it changes
 
-![The player in a firefight with scavengers](docs/images/firefight.jpg)
+![The player in a firefight with scavengers](docs/images/firefight-topdown.jpg)
 
 ### The player
 
