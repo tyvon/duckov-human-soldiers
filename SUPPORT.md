@@ -4,9 +4,9 @@ The mod is free and always will be. Nothing is locked behind a donation.
 
 If it made your raids more fun and you want to say thanks, you can chip in here:
 
-**[Monobank jar](https://send.monobank.ua/jar/3nzKLPdn7u)**
+**[Patreon](https://www.patreon.com/DuckovHumanSoldiers/posts/179368250)**
 
-The jar is in Ukrainian hryvnia. Cards from Ukrainian banks pay no fee. For cards from other countries Monobank charges 2%, and some of them may be declined.
+It is a one-time payment in US dollars. No subscription is needed, and it does not unlock anything extra.
 
 Donations go towards new character models, voices, testing on Windows and the next mod, **Duckov Military Vehicles**.
 
