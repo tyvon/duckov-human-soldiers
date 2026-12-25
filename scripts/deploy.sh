@@ -1,18 +1,16 @@
 #!/bin/zsh
 # Сборка DLL и выкладка мода в Duckov.app/Contents/Mods/DuckovHumanSoldiers.
-# В версии из App Store папка Mods принадлежит root, поэтому копирование идёт через sudo.
+# По умолчанию — Steam-версия игры, пароль не нужен. Другая копия игры: DUCKOV_APP=путь (в версии
+# из App Store папка Mods принадлежит root, туда копирование идёт через sudo).
 #   --no-install  только собрать в dist/
 #   --package     собрать dist/DuckovHumanSoldiers.zip для выпуска (нужны модели и под macOS, и под Windows)
-#   --steam       поставить в Steam-версию игры, пароль не нужен
+#   --steam       то же, что без параметров (оставлено для прежних команд)
 # Трогаются только папки Contents/Mods/DuckovHumanSoldiers и прежние SoldierSkin, NoMoreDucks (удаляются).
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
-APP="${DUCKOV_APP:-/Applications/Duckov.app}"
-if [[ "${1:-}" == "--steam" ]]; then
-  APP="$HOME/Library/Application Support/Steam/steamapps/common/Escape from Duckov/Duckov.app"
-  [[ -d "$APP" ]] || { echo "Нет Steam-версии игры: $APP"; exit 1; }
-fi
+APP="${DUCKOV_APP:-$HOME/Library/Application Support/Steam/steamapps/common/Escape from Duckov/Duckov.app}"
+[[ -d "$APP" || -n "${DuckovManaged:-}" ]] || { echo "Нет игры: $APP"; exit 1; }
 DEST="$APP/Contents/Mods/DuckovHumanSoldiers"
 OLD="$APP/Contents/Mods/SoldierSkin"         # прежнее имя мода: две копии сразу работать не должны
 OLD2="$APP/Contents/Mods/NoMoreDucks"        # пробное имя, 25.12.2026
@@ -20,6 +18,7 @@ DIST="$ROOT/dist/DuckovHumanSoldiers"
 BUNDLE_SRC="$ROOT/unity/Build/AssetBundles/StandaloneOSX/soldier"
 BUNDLE_WIN="$ROOT/unity/Build/AssetBundles/StandaloneWindows64/soldier"
 
+export DuckovManaged="${DuckovManaged:-$APP/Contents/Resources/Data/Managed}"
 dotnet build "$ROOT/src/DuckovHumanSoldiers/DuckovHumanSoldiers.csproj" -c Release -nologo -v q
 
 rm -rf "$DIST"; mkdir -p "$DIST"
@@ -58,9 +57,7 @@ fi
 CMD="mkdir -p ${(qq)DEST} && rsync -a --delete ${(qq)DIST}/ ${(qq)DEST}/ && chown -R $(id -u):$(id -g) ${(qq)DEST} && rm -rf ${(qq)OLD} ${(qq)OLD2}"
 # Только sudo из настоящего терминала: окно пароля через osascript не годится,
 # macOS запрещает ему менять пакет приложения ("Operation not permitted").
-if [[ "${1:-}" == "--steam" ]]; then
-  mkdir -p "$DEST" && rsync -a --delete "$DIST/" "$DEST/"
-elif [[ -d "$DEST" && -w "$DEST" ]]; then
+if [[ -w "$DEST" ]] || mkdir -p "$DEST" 2>/dev/null; then
   # Папка мода уже наша: sudo не нужен (у Терминала должно быть право «Управление приложениями»)
   rsync -a --delete "$DIST/" "$DEST/"
 elif [[ -t 0 ]] || sudo -n true 2>/dev/null; then

@@ -276,7 +276,7 @@ git clone https://github.com/tyvon/duckov-human-soldiers.git
 cd duckov-human-soldiers
 scripts/build-bundle.sh --setup   # import models, create prefabs, build the bundle
 scripts/deploy.sh --no-install    # build the mod into dist/
-scripts/deploy.sh                 # build and install (Mac App Store version)
+scripts/deploy.sh                 # build and install (Steam version on macOS; another copy: DUCKOV_APP=path)
 ```
 
 The repository has no source models or animations. Mixamo does not allow its raw files to be redistributed, so download them from [mixamo.com](https://www.mixamo.com) with your own account. The Sketchfab models are linked in [CREDITS.md](CREDITS.md). To work only on the code, take the ready bundle from Releases.

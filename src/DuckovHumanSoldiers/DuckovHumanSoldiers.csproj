@@ -8,8 +8,8 @@
     <RootNamespace>DuckovHumanSoldiers</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <!-- Mac App Store версия игры. Переопределить: dotnet build -p:DuckovManaged=... -->
-    <DuckovManaged Condition="'$(DuckovManaged)' == ''">/Applications/Duckov.app/Contents/Resources/Data/Managed</DuckovManaged>
+    <!-- Steam-версия игры на macOS. Переопределить: dotnet build -p:DuckovManaged=... -->
+    <DuckovManaged Condition="'$(DuckovManaged)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Escape from Duckov/Duckov.app/Contents/Resources/Data/Managed</DuckovManaged>
   </PropertyGroup>
 
   <!-- Без отладочных данных: иначе в DLL попадает путь к папке на компьютере автора -->

@@ -18,7 +18,7 @@ Harmony-патчи не применяются (см. [docs/RECON.md](RECON.md))
 | --- | --- |
 | `src/DuckovHumanSoldiers/` | DLL мода (netstandard2.1), `info.ini`, `config.ini` |
 | `unity/` | Unity-проект для модели и бандла (Unity 2022.3.62f2, URP) |
-| `scripts/deploy.sh` | сборка DLL + установка в `Duckov.app/Contents/Mods/DuckovHumanSoldiers` (через sudo) |
+| `scripts/deploy.sh` | сборка DLL + установка в `Duckov.app/Contents/Mods/DuckovHumanSoldiers` Steam-версии (другая копия игры: `DUCKOV_APP=путь`) |
 | `scripts/build-bundle.sh` | сборка бандла `soldier` под StandaloneOSX из терминала |
 | `scripts/log.sh` | строки мода из Player.log (`-f` — следить) |
 
@@ -89,7 +89,7 @@ scripts/build-bundle.sh           # только пересобрать банд
 
 ```sh
 scripts/deploy.sh --no-install   # только собрать в dist/
-scripts/deploy.sh                # собрать и установить (спросит пароль sudo)
+scripts/deploy.sh                # собрать и установить в Steam-версию
 ```
 
 ## Лицензия
