@@ -159,8 +159,102 @@ public static class SoldierSetup
         }
         if (avatar == null || !avatar.isValid || !avatar.isHuman)
             throw new Exception("аватар не создан или не Humanoid: " + path);
+        avatar = FixRestPose(path, imp, avatar);
         Debug.Log("[SoldierSetup] аватар: " + avatar.name);
         return avatar;
+    }
+
+    // Поза покоя, поправка на модель: поворот бёдер и поясницы вперёд (минус — назад), градусы.
+    // У Killa таз уходил на 11–13° за стопы, он будто падал на спину: см. ниже про кость груди.
+    // Тагилла, наоборот, на ходу заваливался вперёд на 10°.
+    // Подобрано по клипам: наклон ног и корпуса как у остальных моделей
+    static readonly Dictionary<string, (float thighs, float spine)> RestFix = new Dictionary<string, (float, float)>
+    {
+        ["Killa"] = (-6f, 2f),
+        ["Tagilla"] = (-7f, -4f),
+    };
+
+    static readonly Vector3 KillaSpine = new Vector3(40f, 40f, 15f); // поворот, вбок, вперёд-назад; обычно по 40
+
+    static Avatar FixRestPose(string path, ModelImporter imp, Avatar avatar)
+    {
+        if (!RestFix.TryGetValue(Path.GetFileNameWithoutExtension(path), out var fix)) return avatar;
+        // Поправка уже в настройках модели: второй раз не добавлять. Другие углы — сначала очистить userData и скелет
+        string mark = "restfix " + fix.thighs + " " + fix.spine;
+        if (imp.userData == mark) return avatar;
+        if (!string.IsNullOrEmpty(imp.userData)) throw new Exception("у " + path + " уже другая поправка позы: " + imp.userData);
+        var hd = avatar.humanDescription;
+        if (Path.GetFileNameWithoutExtension(path) == "Killa")
+        {
+            // Авторазметка пропустила кость груди: весь изгиб спины доставался пояснице, и корпус уходил назад вдвое
+            // сильнее, чем у других. Грудь на место, прогиб спины меньше
+            hd.human = hd.human.Append(new HumanBone { boneName = "mixamorig:Spine2", humanName = "Chest" }).ToArray();
+            for (int i = 0; i < hd.human.Length; i++)
+                if (hd.human[i].humanName == "Spine" || hd.human[i].humanName == "Chest")
+                    hd.human[i].limit = new HumanLimit { useDefaultValues = false, min = -KillaSpine, max = KillaSpine, center = Vector3.zero };
+        }
+        string Bone(string human) => hd.human.First(h => h.humanName == human).boneName;
+        var go = (GameObject)UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+        try
+        {
+            var all = go.GetComponentsInChildren<Transform>(true).Where(t => t != go.transform).ToArray();
+            Transform T(string n) => all.FirstOrDefault(t => t.name == n);
+            foreach (var b in hd.skeleton)
+            {
+                var t = T(b.name);
+                if (t != null) { t.localPosition = b.position; t.localRotation = b.rotation; t.localScale = b.scale; }
+            }
+            void Turn(string human, float deg) { var t = T(Bone(human)); t.rotation = Quaternion.Euler(deg, 0f, 0f) * t.rotation; }
+            Turn("LeftUpperLeg", fix.thighs);
+            Turn("RightUpperLeg", fix.thighs);
+            Turn("Spine", fix.spine);
+            for (int i = 0; i < hd.skeleton.Length; i++)
+            {
+                var t = T(hd.skeleton[i].name);
+                if (t != null) hd.skeleton[i].rotation = t.localRotation;
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); }
+        imp.humanDescription = hd;
+        imp.userData = mark;
+        imp.SaveAndReimport();
+        var fixedAvatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().First();
+        if (!fixedAvatar.isValid || !fixedAvatar.isHuman) throw new Exception("аватар после поправки позы негоден: " + path);
+        return fixedAvatar;
+    }
+
+    // Только модели из RestFix: аватар, префаб и их ходьба без оружия. Контроллер и остальные модели не трогаются
+    public static void RebuildFixed()
+    {
+        try
+        {
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            var clips = AssetDatabase.LoadAllAssetsAtPath(ControllerPath).OfType<AnimationClip>().ToArray();
+            foreach (var name in RestFix.Keys)
+            {
+                string path = ExtraCharDir + "/" + name + ".fbx", prefab = ExtraOutDir + "/" + name + ".prefab";
+                var aoc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(ExtraOutDir + "/" + name + " walk.overrideController");
+                var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+                aoc.GetOverrides(pairs);
+                fitJobs.Clear();
+                foreach (var key in pairs.Where(p => p.Value != null).Select(p => p.Key))
+                {
+                    bool walk = key.name.StartsWith(UnarmedWalkClip);
+                    var raw = Clip(walk ? UnarmedWalkClip : UnarmedRunClip);
+                    var mirrored = walk ? clips.First(c => c != key && c.name.StartsWith(UnarmedWalkClip)) : key;
+                    Debug.Log("[SoldierSetup] " + name + ": " + key.name + " ← " + mirrored.name + " ← " + raw.name);
+                    fitJobs.Add(new FitJob { Key = key, Mirrored = mirrored, Raw = raw, Walk = walk });
+                }
+                BuildPrefab(path, SetupCharacter(path), ctrl, prefab, name);
+            }
+            AssetDatabase.SaveAssets();
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[SoldierSetup] ошибка: " + e);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            throw;
+        }
     }
 
     static void SetupMaterials(string modelPath, string texDir, string matDir)
